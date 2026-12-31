@@ -1,7 +1,7 @@
 # Guild Bank Organizer
 
-Guild-bank sorting and profile-based Smart Deposit for World of Warcraft:
-Mists of Pandaria Classic.
+Guild-bank sorting and profile-based Smart Deposit for **WoW Forever** and
+**Mists of Pandaria Classic**.
 
 Guild Bank Organizer stacks, compacts, and sorts the currently selected
 guild-bank tab through a small panel that opens beside the bank. It has no
@@ -10,6 +10,17 @@ required libraries and does not require ElvUI.
 Before moving an item, it calculates how many operations the selected tab
 needs. The compact panel then shows confirmed moves, moves left, and an
 approximate completion time that adapts to the server's observed response.
+
+## Choose your client
+
+| Client | Release | Install folder | Sort minimum |
+| --- | --- | --- | --- |
+| WoW Forever 1.60.1 | [1.3.0 for Forever](https://github.com/Shabbso/guild-bank-organizer/releases/tag/v1.3.0) | `_forever_/Interface/AddOns` | 1.10 seconds |
+| Mists of Pandaria Classic 5.5.4 | [1.2.1 for MoP Classic](https://github.com/Shabbso/guild-bank-organizer/releases/tag/v1.2.1) | `_classic_/Interface/AddOns` | 1.25 seconds |
+
+[Forever setup and usage](docs/FOREVER.md) covers selected-tab sorting, Smart
+Deposit, and Forever's item categories. The detailed settings below apply to
+MoP Classic.
 
 ## Features
 
@@ -227,9 +238,8 @@ Do not manually interact with the guild bank while an operation is running.
 - Client: `5.5.4`; author reports successful in-game use of the promoted beta.2 build
 - Automated validation and remaining native test limits: [validation notes](docs/MAINTENANCE_VALIDATION.md)
 
-The project currently targets MoP Classic only. Retail, Classic Era, Cataclysm
-Classic, and other clients should not be marked compatible without separate
-testing.
+Forever compatibility, supported actions, and live validation are documented
+in the [Forever guide](docs/FOREVER.md).
 
 ## Source and support
 
@@ -264,6 +274,9 @@ python3 -m venv .venv
 CI runs these correctness checks and validates the ZIP/manifest; it does not
 publish releases. Packaging fixes ZIP metadata and includes a per-file SHA-256
 manifest plus an external archive checksum.
+
+For Forever, use `python3 scripts/package.py --flavor forever` and
+`python3 scripts/test.py --flavor forever --package dist/GuildBankOrganizer-1.3.0-forever.zip`.
 
 The pinned generated catalog is retained in `scripts/data/profession-catalog.lua.gz`.
 Routing uses small maps in `ProfessionData.lua`. `ProfessionReference.lua` retains

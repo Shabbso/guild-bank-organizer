@@ -87,6 +87,13 @@ local function selectedExactItemSet(source, strict)
                 return nil, "Exact item IDs must be positive whole numbers."
             end
             malformed = true
+        elseif value and not GBO:IsDepositItemSupported(normalizedID) then
+            if strict then
+                return nil, string.format(
+                    "Item ID %d is outside this beta's Forever item audit.", normalizedID
+                )
+            end
+            malformed = true
         elseif value then
             selected[normalizedID] = true
         end
@@ -223,7 +230,7 @@ function GBO:ValidateDepositProfile(tab, draft)
     if draft.enabled and not next(categories) and not next(exactItemIDs) then
         return nil, "Choose at least one category or exact item ID."
     end
-    if draft.enabled and not draft.allExpansions and not next(expansions) then
+    if not self.isForever and draft.enabled and not draft.allExpansions and not next(expansions) then
         return nil, "Choose All expansions or at least one expansion."
     end
 
@@ -231,7 +238,7 @@ function GBO:ValidateDepositProfile(tab, draft)
         enabled = draft.enabled,
         label = trim(draft.label),
         categories = categories,
-        allExpansions = draft.allExpansions,
+        allExpansions = self.isForever or draft.allExpansions,
         expansions = expansions,
         exactItemIDs = exactItemIDs,
         enabledStateVersion = 1,
@@ -274,6 +281,12 @@ local function findProfileConflict(GBO, tab, candidate, profiles)
                     and otherProfile.categories[categoryKey]
                 then
                     if candidate.allExpansions and otherProfile.allExpansions then
+                        if GBO.isForever then
+                            return string.format(
+                                "%s routes to both Tab %d and Tab %d. Remove it from one profile.",
+                                GBO:GetDepositCategoryName(categoryKey), firstTab, secondTab
+                            )
+                        end
                         return string.format(
                             "%s uses All Expansions on both Tab %d and Tab %d. Choose specific expansions or disable one profile.",
                             GBO:GetDepositCategoryName(categoryKey),
@@ -456,7 +469,7 @@ local function normalizeStoredProfile(profile, previousSchema)
         enabled = enabled,
         label = type(profile.label) == "string" and trim(profile.label) or "",
         categories = categories,
-        allExpansions = allExpansions,
+        allExpansions = GBO.isForever or allExpansions,
         expansions = expansions,
         exactItemIDs = exactItemIDs,
         enabledStateVersion = tonumber(profile.enabledStateVersion) or 1,

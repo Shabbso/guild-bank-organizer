@@ -63,7 +63,7 @@ function UI.readDepositSettingsDraft()
         enabled = frame.EnabledCheck:GetChecked(),
         label = frame.LabelInput:GetText(),
         categories = categories,
-        allExpansions = frame.AllExpansionsCheck:GetChecked(),
+        allExpansions = not frame.AllExpansionsCheck or frame.AllExpansionsCheck:GetChecked(),
         expansions = expansions,
         exactItemIDs = exactItemIDs,
     }
@@ -246,50 +246,52 @@ function UI.createDepositSettingsFrame()
     end
 
     local expansionY = categoryTop - (rowCount * categoryRowSpacing) - 8
-    UI.createLabel(frame, "Expansion", 20, expansionY)
-    frame.AllExpansionsCheck = UI.createCheckBox(
-        frame,
-        "All",
-        78,
-        expansionY + 3,
-        function(check)
-            if check:GetChecked() then
-                for _, expansionCheck in pairs(frame.ExpansionChecks or {}) do
-                    expansionCheck:SetChecked(false)
-                end
-            end
-            UI.flushDepositSettingsDraft("checkbox")
-        end
-    )
     frame.ExpansionChecks = {}
-    local expansionX = {132, 194, 256, 318, 380}
-    for index, expansion in ipairs(GBO:GetDepositExpansionCatalog()) do
-        local check = UI.createCheckBox(
+    if not GBO.isForever then
+        UI.createLabel(frame, "Expansion", 20, expansionY)
+        frame.AllExpansionsCheck = UI.createCheckBox(
             frame,
-            expansion.shortName,
-            expansionX[index],
+            "All",
+            78,
             expansionY + 3,
-            function(self)
-                if self:GetChecked() then
-                    frame.AllExpansionsCheck:SetChecked(false)
+            function(check)
+                if check:GetChecked() then
+                    for _, expansionCheck in pairs(frame.ExpansionChecks or {}) do
+                        expansionCheck:SetChecked(false)
+                    end
                 end
                 UI.flushDepositSettingsDraft("checkbox")
             end
         )
-        check.Label:SetFontObject(GameFontHighlightSmall)
-        check.Label:SetJustifyH("LEFT")
-        check.Label:SetWidth(37)
-        frame.ExpansionChecks[expansion.id] = check
+        local expansionX = {132, 194, 256, 318, 380}
+        for index, expansion in ipairs(GBO:GetDepositExpansionCatalog()) do
+            local check = UI.createCheckBox(
+                frame,
+                expansion.shortName,
+                expansionX[index],
+                expansionY + 3,
+                function(self)
+                    if self:GetChecked() then
+                        frame.AllExpansionsCheck:SetChecked(false)
+                    end
+                    UI.flushDepositSettingsDraft("checkbox")
+                end
+            )
+            check.Label:SetFontObject(GameFontHighlightSmall)
+            check.Label:SetJustifyH("LEFT")
+            check.Label:SetWidth(37)
+            frame.ExpansionChecks[expansion.id] = check
+        end
+        local expansionHelp = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        expansionHelp:SetPoint("TOPLEFT", 20, expansionY - 27)
+        expansionHelp:SetPoint("TOPRIGHT", -20, expansionY - 27)
+        expansionHelp:SetJustifyH("LEFT")
+        expansionHelp:SetText(
+            "Use Mists for current-expansion materials, or choose several eras for an older-material tab."
+        )
     end
-    local expansionHelp = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    expansionHelp:SetPoint("TOPLEFT", 20, expansionY - 27)
-    expansionHelp:SetPoint("TOPRIGHT", -20, expansionY - 27)
-    expansionHelp:SetJustifyH("LEFT")
-    expansionHelp:SetText(
-        "Use Mists for current-expansion materials, or choose several eras for an older-material tab."
-    )
 
-    local exactItemsY = expansionY - 62
+    local exactItemsY = expansionY - (GBO.isForever and 16 or 62)
     UI.createLabel(frame, "Exact item IDs (optional)", 20, exactItemsY)
     frame.ExactItemsInput = UI.createInput(frame, 250, 170, exactItemsY + 6)
     frame.ExactItemsInput:SetJustifyH("LEFT")
@@ -311,7 +313,8 @@ function UI.createDepositSettingsFrame()
     exactHelp:SetPoint("TOPRIGHT", -20, exactItemsY - 26)
     exactHelp:SetJustifyH("LEFT")
     exactHelp:SetText(
-        "Comma- or space-separated positive whole-number IDs override categories."
+        GBO.isForever and "Audited Forever item IDs, separated by commas or spaces, override categories."
+            or "Comma- or space-separated positive whole-number IDs override categories."
     )
 
     frame.SaveButton = UI.createButton(frame, "Save Now", 145, 28, function()
@@ -399,7 +402,9 @@ function UI.createDepositSettingsFrame()
                         ))
                     else
                         frame.StatusText:SetText(string.format(
-                            "%s (item %s) is not covered by this MoP profession catalog. Add its item ID temporarily and report it so the generated rules can be audited.",
+                            GBO.isForever
+                                and "%s (item %s) has no beta category or is outside the Forever item audit. It stays in your bags unless an audited exact-ID route applies."
+                                or "%s (item %s) is not covered by this MoP profession catalog. Add its item ID temporarily and report it so the generated rules can be audited.",
                             item and item.name or "A bag material",
                             item and item.itemID or "?"
                         ))
@@ -434,7 +439,8 @@ function UI.createDepositSettingsFrame()
                     )
                 else
                     frame.StatusText:SetText(
-                        "Scan complete. No bag items match this profile's categories and expansion filter."
+                        GBO.isForever and "Scan complete. No bag items match this profile."
+                            or "Scan complete. No bag items match this profile's categories and expansion filter."
                     )
                 end
             end) then

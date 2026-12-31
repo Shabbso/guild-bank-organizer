@@ -357,6 +357,7 @@ function GetServerTime()
 end
 
 function GetBuildInfo()
+    if GBO_TEST_FOREVER then return "1.60.1", "71542", "Dec 2026", 16001 end
     return "5.5.4", "68806", "Jul 2026", 50504
 end
 
@@ -570,7 +571,7 @@ C_Item = {
 
 C_Container = {
     GetContainerNumSlots = function(bag)
-        return bag == 0 and 16 or 0
+        return (bag == 0 or (GBO_TEST_FOREVER and bag == 5)) and 16 or 0
     end,
     GetContainerItemInfo = function(bag, slot)
         local item = bags[bag] and bags[bag][slot]
@@ -615,7 +616,13 @@ local function loadAddonFile(path)
     return chunk(addonName, addon)
 end
 
-for entry in io.lines("GuildBankOrganizer/GuildBankOrganizer.toc") do
+if GBO_TEST_FOREVER then
+    WOW_PROJECT_CAMELOT = 18
+    WOW_PROJECT_ID = WOW_PROJECT_CAMELOT
+    Enum.BagIndex = { ReagentBag = 5 }
+end
+local toc = GBO_TEST_FOREVER and "GuildBankOrganizer_Forever.toc" or "GuildBankOrganizer.toc"
+for entry in io.lines("GuildBankOrganizer/" .. toc) do
     if string.match(entry, "%.lua$") then
         loadAddonFile("GuildBankOrganizer/" .. entry)
     end

@@ -826,7 +826,7 @@ function GBO:StartSort(tab, cadence)
     tab = tonumber(tab) or GetCurrentGuildBankTab()
     cadence = tonumber(cadence)
         or (self.db and self.db.settings and self.db.settings.sortCadence)
-        or self.defaults.cadence
+        or self.defaults.sortMinimumCadence
 
     if not tab or tab ~= math.floor(tab) or tab < 1 or tab > GetNumGuildBankTabs() then
         self:Print("Select a purchased guild-bank tab first.")
@@ -932,7 +932,7 @@ function GBO:GetSortProgress()
     local completed = sorter.confirmedMoves or 0
     local remaining = total and math.max(0, total - completed) or nil
     local secondsPerMove = math.max(
-        sorter.cadence or self.defaults.cadence,
+        sorter.cadence or self.defaults.sortMinimumCadence,
         sorter.averageMoveSeconds or 0
     )
     local eta

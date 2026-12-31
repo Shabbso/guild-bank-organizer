@@ -78,11 +78,14 @@ function UI.formatRoutingConflict(conflict)
             table.concat(tabLabels, " and ")
         )
     end
+    local rule = GBO:GetDepositCategoryName(conflict.categoryKey)
+    if not GBO.isForever then
+        rule = rule .. " / " .. GBO:GetDepositExpansionName(conflict.expansionID)
+    end
     return string.format(
-        "%s has equally specific %s / %s routes to %s. Choose one destination.",
+        "%s has equally specific %s routes to %s. Choose one destination.",
         tostring(conflict.name or ("Item " .. tostring(conflict.itemID))),
-        tostring(GBO:GetDepositCategoryName(conflict.categoryKey) or "Exact item"),
-        tostring(GBO:GetDepositExpansionName(conflict.expansionID) or "Unknown expansion"),
+        rule,
         table.concat(tabLabels, " and ")
     )
 end
@@ -280,12 +283,14 @@ function UI.setDepositMutationControlsEnabled(enabled)
         frame.LoadButton,
         frame.LabelInput,
         frame.EnabledCheck,
-        frame.AllExpansionsCheck,
         frame.ExactItemsInput,
         frame.SaveButton,
         frame.ScanButton,
     }) do
         UI.setButtonEnabled(control, enabled)
+    end
+    if frame.AllExpansionsCheck then
+        UI.setButtonEnabled(frame.AllExpansionsCheck, enabled)
     end
     for _, check in pairs(frame.CategoryChecks or {}) do
         UI.setButtonEnabled(check, enabled)
@@ -312,6 +317,10 @@ function GBO:RefreshOrganizerUI()
         and self:GetFirstDepositRoutingConflict()
     local currentDepositsAvailable = currentScope and currentScope.totalMoves > 0
     local allDepositsAvailable = allScope and allScope.totalMoves > 0
+    if self.isForever then
+        depositPlan = currentScope
+        depositsAvailable = currentDepositsAvailable
+    end
 
     if UI.organizerFrame and UI.organizerFrame:IsShown() then
         if tab then
@@ -334,7 +343,7 @@ function GBO:RefreshOrganizerUI()
             UI.setButtonEnabled(UI.organizerFrame.DepositStopButton, true)
         else
             UI.organizerFrame.DepositCurrentButton:Show()
-            UI.organizerFrame.DepositAllButton:Show()
+            if not self.isForever then UI.organizerFrame.DepositAllButton:Show() end
             UI.organizerFrame.DepositStopButton:Hide()
             UI.setButtonEnabled(
                 UI.organizerFrame.DepositCurrentButton,
@@ -370,7 +379,8 @@ function GBO:RefreshOrganizerUI()
             )
         elseif depositsAvailable then
             UI.organizerFrame.StatusText:SetText(
-                "Smart Deposit ready. Choose this tab or all configured tabs."
+                self.isForever and "Smart Deposit ready for this tab."
+                    or "Smart Deposit ready. Choose this tab or all configured tabs."
             )
         elseif self.lastOutcome then
             UI.organizerFrame.StatusText:SetText(string.format(
@@ -470,7 +480,10 @@ function GBO:RefreshOrganizerUI()
                 "Choose what belongs in each tab. Setup takes two steps."
             )
             UI.organizerFrame.SetupButton:SetText("Set Up")
-        elseif allDepositsAvailable then
+        elseif self.isForever and currentDepositsAvailable then
+            UI.organizerFrame.SmartHint:SetText(UI.formatDepositCount(currentScope))
+            UI.organizerFrame.SetupButton:SetText("Edit")
+        elseif not self.isForever and allDepositsAvailable then
             local currentText = currentDepositsAvailable
                 and UI.formatDepositCount(currentScope)
                 or "No matching items"
@@ -488,7 +501,7 @@ function GBO:RefreshOrganizerUI()
         end
 
         local cadence = self.db and self.db.settings and self.db.settings.sortCadence
-            or self.defaults.cadence
+            or self.defaults.sortMinimumCadence
         UI.organizerFrame.FooterText:SetText(string.format(
             "v%s • %s order • %.2fs per move",
             tostring(self.version),

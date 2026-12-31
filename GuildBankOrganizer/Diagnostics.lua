@@ -34,6 +34,23 @@ local function expectedReady()
     return true, nil, source, target
 end
 
+local function observeMove(moveNumber, slotEventsBefore)
+    if diagnostic.stage ~= "moving" or diagnostic.issued ~= moveNumber
+        or not GBO:CheckBankAction(diagnostic.tab, true, true)
+    then
+        return
+    end
+    local elapsed = now() - diagnostic.lastIssuedAt
+    if diagnostic.slotEvents > slotEventsBefore and expectedReady() then
+        diagnostic.observedMoves = diagnostic.observedMoves + 1
+        diagnostic.slowestObservation = math.max(diagnostic.slowestObservation, elapsed)
+        addTimeline(string.format("move %d: unlocked endpoints observed after %.3fs", moveNumber, elapsed))
+    elseif elapsed < GBO.defaults.operationTimeout then
+        GBO:ScheduleOperation(diagnostic, 0.05, function()
+            observeMove(moveNumber, slotEventsBefore)
+        end)
+    end
+end
 
 local function buildReport(ok, reason)
     local client = GBO.client or {}
@@ -67,8 +84,16 @@ local function buildReport(ok, reason)
             diagnostic.blockedPolls,
             GBO:GetLatencySummary()
         ),
-        "timeline:",
     }
+    if GBO.isForever then
+        lines[#lines + 1] = string.format(
+            "timing: observedUnlocked=%d/%d slowestObservation=%.3fs actualGapMin=%s actualGapMax=%s",
+            diagnostic.observedMoves, diagnostic.issued, diagnostic.slowestObservation,
+            diagnostic.minGap and string.format("%.3fs", diagnostic.minGap) or "n/a",
+            diagnostic.maxGap and string.format("%.3fs", diagnostic.maxGap) or "n/a"
+        )
+    end
+    lines[#lines + 1] = "timeline:"
 
     for index = 1, #diagnostic.timeline do
         table.insert(lines, diagnostic.timeline[index])
@@ -313,11 +338,18 @@ function GBO:RunDiagnosticOperation()
         diagnostic.activeTarget
     ))
 
+    local issuedAt = now()
+    local slotEventsBefore = diagnostic.slotEvents
+    if self.isForever and diagnostic.lastIssuedAt then
+        local gap = issuedAt - diagnostic.lastIssuedAt
+        diagnostic.minGap = math.min(diagnostic.minGap or gap, gap)
+        diagnostic.maxGap = math.max(diagnostic.maxGap or gap, gap)
+    end
     PickupGuildBankItem(diagnostic.tab, diagnostic.activeSource)
     PickupGuildBankItem(diagnostic.tab, diagnostic.activeTarget)
 
     diagnostic.issued = moveNumber
-    diagnostic.lastIssuedAt = now()
+    diagnostic.lastIssuedAt = issuedAt
     diagnostic.activeSource, diagnostic.activeTarget =
         diagnostic.activeTarget, diagnostic.activeSource
 
@@ -336,6 +368,11 @@ function GBO:RunDiagnosticOperation()
         return
     end
 
+    if self.isForever then
+        GBO:ScheduleOperation(diagnostic, 0.05, function()
+            observeMove(moveNumber, slotEventsBefore)
+        end)
+    end
     scheduleOperation(diagnostic.cadence)
 end
 
@@ -487,6 +524,11 @@ function GBO:StartDiagnostic(tab, sourceSlot, emptySlot, cadence, moves)
     diagnostic.cadence = cadence
     diagnostic.totalMoves = moves
     diagnostic.issued = 0
+    diagnostic.lastIssuedAt = nil
+    diagnostic.observedMoves = 0
+    diagnostic.slowestObservation = 0
+    diagnostic.minGap = nil
+    diagnostic.maxGap = nil
     diagnostic.correctiveMoves = 0
     diagnostic.slotEvents = 0
     diagnostic.lockEvents = 0

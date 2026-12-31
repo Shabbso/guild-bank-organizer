@@ -56,13 +56,15 @@ function UI.formatReferenceLine(result)
         return result.statusText
     end
     local line = string.format(
-        "[%s] %s (#%d) — %s — %s",
-        tostring(result.expansionName or "Unknown expansion"),
+        "%s (#%d) — %s — %s",
         tostring(result.name or "Unknown item"),
         tonumber(result.itemID) or 0,
         tostring(result.categoryName or "Not routed"),
         tostring(result.statusText)
     )
+    if not GBO.isForever then
+        line = string.format("[%s] %s", result.expansionName or "Unknown expansion", line)
+    end
     if result.evidence and result.status ~= "excluded" then
         line = line .. " Evidence: " .. result.evidence
     end
@@ -102,7 +104,7 @@ function UI.renderReferenceRecords(frame, records, groupByExpansion)
     frame.ResultList.Text:SetText(
         #lines > 0
             and table.concat(lines, "\n\n")
-            or "No bundled MoP Classic profession item found."
+            or GBO.emptyReferenceResult
     )
     UI.sizeReferenceTextList(frame.ResultList, true)
 end
@@ -137,7 +139,8 @@ function UI.refreshCategoryReferenceResults(frame)
     else
         frame.ResultList.Results = {}
         frame.ResultList.Text:SetText(
-            "Search by item name or exact item ID, or open the complete Shared list."
+            GBO.isForever and "Look up an exact Forever item ID."
+                or "Search by item name or exact item ID, or open the complete Shared list."
         )
         UI.sizeReferenceTextList(frame.ResultList, true)
     end
@@ -165,10 +168,12 @@ function UI.createCategoryReferenceFrame()
         UI.searchCategoryReference(frame)
     end)
     frame.SearchButton:SetPoint("TOPLEFT", 290, -42)
-    frame.SharedButton = UI.createButton(frame, "Shared List", 88, 24, function()
-        UI.showSharedCategoryReference(frame)
-    end)
-    frame.SharedButton:SetPoint("TOPLEFT", 366, -42)
+    if not GBO.isForever then
+        frame.SharedButton = UI.createButton(frame, "Shared List", 88, 24, function()
+            UI.showSharedCategoryReference(frame)
+        end)
+        frame.SharedButton:SetPoint("TOPLEFT", 366, -42)
+    end
     frame.SearchInput:SetScript("OnEnterPressed", function(self)
         self:ClearFocus()
         UI.searchCategoryReference(frame)
@@ -179,7 +184,8 @@ function UI.createCategoryReferenceFrame()
     hint:SetPoint("TOPRIGHT", -16, -72)
     hint:SetJustifyH("LEFT")
     hint:SetText(
-        "Search bundled names or an exact item ID. Exact custom routes are annotated without changing the built-in category."
+        GBO.isForever and "Enter a numeric ID to check the Forever item audit and exact routes."
+            or "Search bundled names or an exact item ID. Exact custom routes are annotated without changing the built-in category."
     )
 
     UI.createLabel(frame, "Category definitions", 16, -106)
@@ -239,9 +245,11 @@ UI.loadDepositSettings = function(tab)
             profile and profile.categories and profile.categories[key] or false
         )
     end
-    UI.depositSettingsFrame.AllExpansionsCheck:SetChecked(
-        not profile or profile.allExpansions ~= false
-    )
+    if UI.depositSettingsFrame.AllExpansionsCheck then
+        UI.depositSettingsFrame.AllExpansionsCheck:SetChecked(
+            not profile or profile.allExpansions ~= false
+        )
+    end
     for expansionID, check in pairs(UI.depositSettingsFrame.ExpansionChecks) do
         check:SetChecked(
             profile
