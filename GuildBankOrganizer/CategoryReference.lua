@@ -1,6 +1,8 @@
 local _, GBO = ...
 
-local EMPTY_RESULT = "No bundled MoP Classic profession item found."
+GBO.emptyReferenceResult = GBO.isForever
+    and "No qualifying item ID in this beta's Forever audit. Enter a numeric ID."
+    or "No bundled MoP Classic profession item found."
 
 local function cloneExamples(examples)
     local copy = {}
@@ -55,7 +57,7 @@ function GBO:FormatCategoryReferenceResult(record)
             expansionName = nil,
             evidence = nil,
             status = "unsupported",
-            statusText = EMPTY_RESULT,
+            statusText = self.emptyReferenceResult,
             exactTabs = {},
             exactRouteText = nil,
         }
@@ -78,7 +80,8 @@ function GBO:FormatCategoryReferenceResult(record)
             result.evidence or "not available for built-in routing"
         )
     else
-        result.statusText = "Included in the bundled profession reference."
+        result.statusText = self.isForever and "Included in the Forever item audit."
+            or "Included in the bundled profession reference."
     end
 
     if #result.exactTabs > 0 then

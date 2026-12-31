@@ -14,6 +14,8 @@ local splitContainerItem = C_Container and C_Container.SplitContainerItem
 local getItemInfoInstant = C_Item and C_Item.GetItemInfoInstant
 local getItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
 local getItemFamily = C_Item and C_Item.GetItemFamily
+local maximumBag = (GBO.isForever and Enum and Enum.BagIndex and Enum.BagIndex.ReagentBag)
+    or NUM_BAG_SLOTS or 4
 
 local function now()
     return GetTime()
@@ -107,6 +109,7 @@ function GBO:ReadDepositBagSlot(bag, slot)
 end
 
 local function profileCategoryMatches(profile, item)
+    if not GBO:IsDepositItemSupported(item.itemID) then return false end
     if profile.exactItemIDs and profile.exactItemIDs[item.itemID] then
         return true, "exact item ID"
     end
@@ -150,7 +153,6 @@ function GBO:InspectDepositProfile(tab)
         return result
     end
 
-    local maximumBag = NUM_BAG_SLOTS or 4
     for bag = 0, maximumBag do
         local numSlots = getContainerNumSlots and getContainerNumSlots(bag) or 0
         for slot = 1, numSlots do
@@ -271,7 +273,9 @@ local function enabledProfileRouting()
 end
 
 function GBO:ResolveDepositRoute(routing, item)
-    if type(routing) ~= "table" or type(item) ~= "table" then
+    if type(routing) ~= "table" or type(item) ~= "table"
+        or not self:IsDepositItemSupported(item.itemID)
+    then
         return nil
     end
 
@@ -304,7 +308,7 @@ function GBO:ResolveDepositRoute(routing, item)
         or {}
     for _, route in ipairs(categoryRoutes) do
         if route.allExpansions then
-            addCandidate(route.tab, ROUTE_ALL, "All Expansions profile")
+            addCandidate(route.tab, ROUTE_ALL, self.isForever and "Forever profile" or "All Expansions profile")
         elseif item.expansionID ~= nil
             and type(route.expansions) == "table"
             and route.expansions[item.expansionID]
@@ -351,7 +355,6 @@ local function readEligibleBagItems(routing)
     local items = {}
     local conflicts = {}
     local conflictedItemIDs = {}
-    local maximumBag = NUM_BAG_SLOTS or 4
     for bag = 0, maximumBag do
         local numSlots = getContainerNumSlots and getContainerNumSlots(bag) or 0
         for slot = 1, numSlots do
@@ -1147,7 +1150,7 @@ function GBO:IssueDepositMove(move, isRetry)
         finishDeposit(false, "stopped by user")
         return
     end
-    local allowed, reason = self:CheckBankAction(move.targetTab, false, false)
+    local allowed, reason = self:CheckBankAction(move.targetTab, false, self.isForever)
     if not allowed then finishDeposit(false, reason); return end
     if depositor.issued >= self.defaults.depositMaxMoves then
         finishDeposit(false, "deposit safety limit reached")
@@ -1370,6 +1373,14 @@ function GBO:StartDeposit(tab, refreshed)
     if InCombatLockdown and InCombatLockdown() then
         self:Print("Smart Deposit cannot start during combat.")
         return false
+    end
+    if self.isForever then
+        local selected = GetCurrentGuildBankTab()
+        tab = tab == nil and selected or tonumber(tab)
+        if not tab or tab ~= selected then
+            self:Print("Select the destination tab before depositing.")
+            return false
+        end
     end
     if tab ~= nil then
         tab = tonumber(tab)

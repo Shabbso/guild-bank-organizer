@@ -11,6 +11,7 @@ from lupa.lua51 import LuaRuntime
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--package", type=Path, help="Run against the addon extracted from this ZIP")
+parser.add_argument("--flavor", choices=("mop", "forever"), default="mop")
 args = parser.parse_args()
 package_directory = None
 runtime_root = ROOT
@@ -32,18 +33,25 @@ smoke = (ROOT / "tests/smoke.lua").read_text()
 prefix = smoke.split("assert(type(addon.ShowTestUI)")[0]
 setup = (ROOT / "tests/scenario_setup.lua").read_text()
 failures = []
-for path in sorted((ROOT / "tests/scenarios").glob("*.lua")):
+scenarios = [ROOT / "tests/forever.lua"] if args.flavor == "forever" else sorted(
+    (ROOT / "tests/scenarios").glob("*.lua")
+)
+for path in scenarios:
     try:
-        LuaRuntime().execute(prefix + setup + path.read_text())
+        runtime = LuaRuntime()
+        if args.flavor == "forever":
+            runtime.globals().GBO_TEST_FOREVER = True
+        runtime.execute(prefix + setup + path.read_text())
         print("PASS", path.stem)
     except Exception as exc:
         failures.append(path.stem)
         print("FAIL", path.stem, str(exc))
-try:
-    LuaRuntime().execute(smoke)
-except Exception as exc:
-    failures.append("smoke")
-    print("FAIL smoke", str(exc))
+if args.flavor == "mop":
+    try:
+        LuaRuntime().execute(smoke)
+    except Exception as exc:
+        failures.append("smoke")
+        print("FAIL smoke", str(exc))
 print(f"{len(failures)} failures")
 if package_directory:
     os.chdir(ROOT)

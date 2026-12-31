@@ -6,7 +6,7 @@ This file contains copy-ready metadata for CurseForge publication and updates.
 
 - **Game:** World of Warcraft
 - **Project name:** Guild Bank Organizer
-- **Summary:** Safe one-click guild-bank sorting and profile-based material deposits for MoP Classic.
+- **Summary:** Guild-bank sorting and profile-based deposits for WoW Forever and MoP Classic.
 - **Class:** Addons
 - **Main category:** Bags & Inventory
 - **Additional categories:** Guild; Professions
@@ -25,7 +25,24 @@ The project name intentionally omits the game and version. CurseForge's current
 moderation policy asks authors to put technical compatibility information in
 the description and file tags instead of the project name.
 
-## Current release: 1.2.1
+## WoW Forever 1.3.0
+
+- **Project:** https://www.curseforge.com/wow/addons/guild-bank-organizer
+- **Project ID:** 1626833
+- **File:** `dist/GuildBankOrganizer-1.3.0-forever.zip`
+- **Display name:** Guild Bank Organizer 1.3.0 for WoW Forever
+- **Release options:** Release when approved
+- **Release type:** Release
+- **Supported version:** WoW Forever 1.60.1 only
+- **Related projects:** None
+- **Changelog:** Copy [the Forever 1.3.0 release notes](releases/1.3.0.md).
+- **Description:** Copy [the project description](CURSEFORGE_DESCRIPTION.md).
+
+Use the existing project and upload the Forever ZIP as its own primary file
+for the Forever game flavor. The MoP Classic ZIP is a separate file under
+the same project.
+
+## MoP Classic 1.2.1
 
 - **Project:** https://www.curseforge.com/wow/addons/guild-bank-organizer
 - **Project ID:** 1626833
@@ -45,8 +62,8 @@ kit or the entire historical changelog into either field.
 
 ## Previous publication metadata
 
-The sections below record earlier uploads. Use the current release fields above
-for 1.2.1.
+The sections below record earlier uploads. Use the client-specific fields
+above for current releases.
 
 ## First file upload
 

@@ -1,0 +1,27 @@
+## Interface: 16001
+## Title: Guild Bank Organizer
+## Notes: Rate-limited guild bank sorting and profile-based Smart Deposits for WoW Forever.
+## Author: Eric Beane
+## Version: 1.3.0
+## IconTexture: Interface\AddOns\GuildBankOrganizer\Media\Icon
+## Category-enUS: Bags & Inventory
+## SavedVariables: GuildBankOrganizerDB
+
+Core.lua
+Operations.lua
+ForeverItems.lua
+ForeverCategories.lua
+ProfileStore.lua
+Reports.lua
+CategoryReference.lua
+Scanner.lua
+Diagnostics.lua
+Sorter.lua
+Depositor.lua
+UIWidgets.lua
+UIStatus.lua
+UIPanels.lua
+UIReference.lua
+UIProfiles.lua
+UI.lua
+Commands.lua

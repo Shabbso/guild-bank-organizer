@@ -1,9 +1,24 @@
-# Guild-bank sorting and Smart Deposit for MoP Classic
+# Guild-bank sorting and Smart Deposit
 
 Guild Bank Organizer helps keep your guild bank tidy with a compact panel beside
-**World of Warcraft: Mists of Pandaria Classic**'s guild bank. Stack and sort the
-tab you are viewing, or deposit eligible items from your bags into the tabs you
-have configured. No required libraries or ElvUI dependency.
+your guild bank in **WoW Forever** and **Mists of Pandaria Classic**. Stack
+and sort the tab you are viewing, or use Smart Deposit to preview and move
+eligible bag items. No required libraries or ElvUI dependency.
+
+## WoW Forever
+
+Choose **1.3.0 for WoW Forever** for the 1.60.1 client (Interface 16001).
+The default and minimum sort interval is **1.10 seconds per move**. Set up
+categories or exact item IDs for the selected tab and preview your matches
+before using **Deposit This Tab**. Forever's item catalog includes Alchemy
+vials and oils and Engineering components. The release supports selected-tab
+moves, including partial-stack merging where the game permits it.
+
+## Mists of Pandaria Classic
+
+Choose **1.2.1 for MoP Classic** for the 5.5.4 client (Interface 50504).
+The detailed Smart Deposit options below describe MoP Classic, including
+expansion filters and **Deposit All Tabs**.
 
 ## Organize the selected tab
 
@@ -82,8 +97,8 @@ Existing Smart Deposit profiles are preserved when updating to 1.2.1.
 
 ## Compatibility and support
 
-For **Mists of Pandaria Classic 5.5.4** (Interface 50504). Other WoW clients are
-not currently supported. No required dependencies; ElvUI is optional.
+Select the file for your client and fully restart WoW after updating.
+No required dependencies. ElvUI is optional.
 
 [Source and release downloads](https://github.com/Shabbso/guild-bank-organizer) ·
 [Report an issue](https://github.com/Shabbso/guild-bank-organizer/issues)

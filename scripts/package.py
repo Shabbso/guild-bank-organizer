@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build and verify a reproducible, TOC-checked addon ZIP with a SHA-256 manifest."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import re
@@ -9,28 +10,46 @@ ROOT = Path(__file__).resolve().parents[1]
 ADDON = ROOT / 'GuildBankOrganizer'
 
 
-def build():
-    toc = (ADDON / 'GuildBankOrganizer.toc').read_text()
-    version = re.search(r'^## Version: (.+)$', toc, re.M).group(1).strip()
-    assert re.fullmatch(r'[0-9A-Za-z.-]+', version), 'Unsafe version name'
-    entries = [line.strip() for line in toc.splitlines() if line.strip() and not line.startswith('#')]
-    assert len(entries) == len(set(entries)), 'Duplicate TOC load entry'
+def load_entries(path):
+    contents = path.read_text()
+    entries = [line.strip() for line in contents.splitlines() if line.strip() and not line.startswith('#')]
+    assert len(entries) == len(set(entries)), f'Duplicate load entry in {path.name}'
     for entry in entries:
         assert (ADDON / entry).is_file(), f'Missing TOC file: {entry}'
-    files = {f'GuildBankOrganizer/{p.relative_to(ADDON).as_posix()}': p.read_bytes()
-             for p in ADDON.rglob('*') if p.is_file() and p.name != '.DS_Store'}
-    for name in ('README.md', 'CHANGELOG.md', 'ACKNOWLEDGMENTS.md', 'LICENSE'):
-        files[f'GuildBankOrganizer/{name}'] = (ROOT / name).read_bytes()
-    for name in ('MAINTENANCE_VALIDATION.md', 'RELEASE_CHECKLIST.md', 'PROFESSION_COVERAGE.md',
-                 'adr/0001-operation-refresh-and-reference-loading.md'):
-        files[f'GuildBankOrganizer/docs/{name}'] = (ROOT / 'docs' / name).read_bytes()
+    return contents, entries
+
+
+def build(flavor='mop'):
+    toc_name = f'GuildBankOrganizer{"_Forever" if flavor == "forever" else ""}.toc'
+    toc, entries = load_entries(ADDON / toc_name)
+    version = re.search(r'^## Version: (.+)$', toc, re.M).group(1).strip()
+    assert re.fullmatch(r'[0-9A-Za-z.-]+', version), 'Unsafe version name'
+    declared = {entry for path in ADDON.glob('*.toc') for entry in load_entries(path)[1]}
+    assert all(path.name in declared for path in ADDON.glob('*.lua')), 'Unloaded Lua module'
+    media = [
+        path.relative_to(ADDON).as_posix()
+        for path in (ADDON / 'Media').rglob('*') if path.is_file() and not path.name.startswith('.')
+    ]
+    files = {
+        f'GuildBankOrganizer/{name}': (ADDON / name).read_bytes()
+        for name in [toc_name, *entries, *media]
+    }
+    files['GuildBankOrganizer/LICENSE'] = (ROOT / 'LICENSE').read_bytes()
+    if flavor == 'forever':
+        files['GuildBankOrganizer/README.md'] = (ROOT / 'docs/FOREVER.md').read_bytes()
+    else:
+        for name in ('README.md', 'CHANGELOG.md', 'ACKNOWLEDGMENTS.md'):
+            files[f'GuildBankOrganizer/{name}'] = (ROOT / name).read_bytes()
+        for name in ('MAINTENANCE_VALIDATION.md', 'RELEASE_CHECKLIST.md', 'PROFESSION_COVERAGE.md',
+                     'adr/0001-operation-refresh-and-reference-loading.md'):
+            files[f'GuildBankOrganizer/docs/{name}'] = (ROOT / 'docs' / name).read_bytes()
     assert all('/.' not in name for name in files), 'Hidden development file in package'
-    assert all(name in entries for name in (p.name for p in ADDON.glob('*.lua'))), 'Unloaded Lua module'
     manifest = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(files.items())}
     files['GuildBankOrganizer/MANIFEST.sha256.json'] = (json.dumps(manifest, indent=2) + '\n').encode()
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
-    archive = dist / f'GuildBankOrganizer-{version}.zip'
+    suffix = '-forever' if flavor == 'forever' else ''
+    archive = dist / f'GuildBankOrganizer-{version}{suffix}.zip'
     with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as output:
         for name, data in sorted(files.items()):
             entry = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
@@ -50,4 +69,6 @@ def build():
 
 
 if __name__ == '__main__':
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--flavor', choices=('mop', 'forever'), default='mop')
+    build(parser.parse_args().flavor)

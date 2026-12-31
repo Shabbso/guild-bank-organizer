@@ -3,6 +3,7 @@ local ADDON_NAME, GBO = ...
 _G.GuildBankOrganizer = GBO
 
 GBO.name = ADDON_NAME
+GBO.isForever = WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT
 GBO.MAX_SLOTS = MAX_GUILDBANK_SLOTS_PER_TAB or 98
 GBO.defaults = {
     cadence = 1.25,
@@ -12,7 +13,7 @@ GBO.defaults = {
     scanQueryTimeout = 3.0,
     scanTabDelay = 0.5,
     maxTimelineEntries = 500,
-    sortMinimumCadence = 1.25,
+    sortMinimumCadence = GBO.isForever and 1.10 or 1.25,
     sortFailureBackoff = 4.0,
     sortMaxMoves = 500,
     depositPollInterval = 0.05,
@@ -49,6 +50,11 @@ function GBO:Print(message)
 end
 
 function GBO:IsBankOpen()
+    if self.isForever and C_GuildBank and C_GuildBank.IsGuildBankEnabled
+        and not C_GuildBank.IsGuildBankEnabled()
+    then
+        return false
+    end
     if self.bankOpen ~= nil then
         return self.bankOpen
     end
@@ -71,6 +77,10 @@ function GBO:GetItemID(itemLink)
         return nil
     end
     return tonumber(string.match(itemLink, "item:(%d+)"))
+end
+
+function GBO:IsDepositItemSupported(itemID)
+    return not self.isForever or self:IsAuditedForeverItem(itemID)
 end
 
 function GBO:ReadSlot(tab, slot)
@@ -143,14 +153,21 @@ function GBO:InitializeDatabase()
     self:MigrateDepositProfileDatabase(GuildBankOrganizerDB, previousSchema)
     GuildBankOrganizerDB.schema = 6
 
-    local cadence = tonumber(GuildBankOrganizerDB.settings.sortCadence)
+    local settings = GuildBankOrganizerDB.settings
+    local cadence = tonumber(settings.sortCadence)
+    if self.isForever and not settings.foreverSortCadenceMigrated then
+        if cadence == self.defaults.cadence then
+            cadence = self.defaults.sortMinimumCadence
+        end
+        settings.foreverSortCadenceMigrated = true
+    end
     if not cadence
         or cadence < self.defaults.sortMinimumCadence
         or cadence > 5.0
     then
-        GuildBankOrganizerDB.settings.sortCadence = self.defaults.cadence
+        settings.sortCadence = self.defaults.sortMinimumCadence
     else
-        GuildBankOrganizerDB.settings.sortCadence = cadence
+        settings.sortCadence = cadence
     end
     if GuildBankOrganizerDB.settings.autoOpen == nil then
         GuildBankOrganizerDB.settings.autoOpen = true

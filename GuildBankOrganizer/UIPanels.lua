@@ -88,6 +88,7 @@ function UI.createOrganizerFrame()
         8,
         0
     )
+    if GBO.isForever then frame.DepositAllButton:Hide() end
 
     frame.DepositStopButton = UI.createButton(
         frame,
@@ -106,7 +107,9 @@ function UI.createOrganizerFrame()
 
     frame.FooterText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     frame.FooterText:SetPoint("BOTTOMRIGHT", -12, 8)
-    frame.FooterText:SetText("Normal bag-style order • 1.25s per move")
+    frame.FooterText:SetText(string.format(
+        "Normal bag-style order • %.2fs per move", GBO.defaults.sortMinimumCadence
+    ))
 
     frame:SetScript("OnShow", UI.scheduleRefresh)
     frame:SetScript("OnHide", function()
@@ -163,7 +166,7 @@ function UI.createAdvancedFrame()
 
     UI.createLabel(frame, "Seconds per sort move", 20, -126)
     frame.SortCadenceInput = UI.createInput(frame, 70, 172, -120)
-    frame.SortCadenceInput:SetText("1.25")
+    frame.SortCadenceInput:SetText(string.format("%.2f", GBO.defaults.sortMinimumCadence))
     frame.SpeedButton = UI.createButton(frame, "Save Sort Speed", 125, 24, UI.applySortCadence)
     frame.SpeedButton:SetPoint("TOPLEFT", 232, -120)
 

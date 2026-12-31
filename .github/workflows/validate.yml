@@ -22,4 +22,6 @@ jobs:
       - run: python scripts/check_catalog.py
       - run: python scripts/package.py
       - run: python scripts/test.py --package dist/GuildBankOrganizer-*.zip
+      - run: python scripts/package.py --flavor forever
+      - run: python scripts/test.py --flavor forever --package dist/GuildBankOrganizer-*-forever.zip
       - run: git diff --exit-code

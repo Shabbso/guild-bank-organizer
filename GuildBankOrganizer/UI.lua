@@ -99,9 +99,18 @@ GBO:On("BAG_UPDATE_DELAYED", function() GBO:RequestUIRefresh() end)
 GBO:On("PLAYER_REGEN_ENABLED", function() GBO:RequestUIRefresh() end)
 GBO:On("PLAYER_REGEN_DISABLED", function() GBO:RequestUIRefresh() end)
 
+local autoOpenPending
 function UI.showForGuildBank()
     if GBO.db and GBO.db.settings and GBO.db.settings.autoOpen ~= false then
-        GBO:ShowOrganizerUI()
+        if not GBO.isForever then
+            GBO:ShowOrganizerUI()
+        elseif not autoOpenPending then
+            autoOpenPending = true
+            C_Timer.After(0, function()
+                autoOpenPending = nil
+                if GBO:IsBankOpen() then GBO:ShowOrganizerUI() end
+            end)
+        end
     end
 end
 
